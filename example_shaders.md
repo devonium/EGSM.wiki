@@ -1,7 +1,7 @@
 Sobel operator (PostProcess)
 ---
-vmt
 ![](https://i.imgur.com/T5dU9xx.jpeg)
+vmt
 ```
 SobelOperator
 {
@@ -237,7 +237,6 @@ Basic lightning + lack of vertex position precision (Per-object)
 ---
 
 ![](https://i.imgur.com/oOq2WEb.jpeg)
-
 vmt
 ```
 BasicLightning
