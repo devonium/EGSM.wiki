@@ -1,6 +1,7 @@
 Sobel operator (PostProcess)
 ---
 vmt
+![](https://i.imgur.com/T5dU9xx.jpeg)
 ```
 SobelOperator
 {
@@ -115,6 +116,7 @@ hook.Add("RecompileShaders", shader:GetName(), CompileShaders)
 
 Sobel operator (Per-object)
 ---
+![](https://i.imgur.com/hZtra5j.png)
 vmt
 ```
 SobelOperator
@@ -233,6 +235,9 @@ hook.Add("RecompileShaders", shader:GetName(), CompileShaders)
 
 Basic lightning + lack of vertex position precision (Per-object)
 ---
+
+![](https://i.imgur.com/oOq2WEb.jpeg)
+
 vmt
 ```
 BasicLightning
@@ -337,11 +342,7 @@ const float4x4 g_FlashlightWorldToTexture	: register( PSREG_FLASHLIGHT_TO_WORLD_
 PixelShaderLightInfo cLightInfo[3]			: register( PSREG_LIGHT_INFO_ARRAY );				// 2 registers each - 6 registers total (4th light spread across w's)
 
 #define g_FlashlightPos					g_FlashlightPos_RimBoost.xyz
-const float4 g_ShaderControls				: register( c32 );
-#define g_fPixelFogType					g_ShaderControls.x
-#define g_fWriteDepthToAlpha			g_ShaderControls.y
-#define g_fWriteWaterFogToDestAlpha		g_ShaderControls.z
-#define g_fVertexAlpha					g_ShaderControls.w
+const float4 g_ShaderControls				: register( PSREG_SHADER_CONTROLS);
 
 struct PS_INPUT
 {
@@ -401,7 +402,7 @@ shader:SetPixelShaderStandardConstant(PSREG_LIGHT_INFO_ARRAY, STDCONST_LIGHT_INF
 shader:SetPixelShaderStandardConstant(PSREG_FOG_PARAMS, STDCONST_FOG_PARAMS)
 shader:SetPixelShaderStandardConstant(PSREG_DIFFUSE_MODULATION, STDCONST_DIFFUSE_MODULATION)
 shader:SetPixelShaderStandardConstant(PSREG_AMBIENT_CUBE, STDCONST_AMBIENT_CUBE)
-shader:SetPixelShaderStandardConstant(32, STDCONST_SHADER_CONTROLS)
+shader:SetPixelShaderStandardConstant(PSREG_SHADER_CONTROLS, STDCONST_SHADER_CONTROLS)
 
 shader:SetFlags(MATERIAL_VAR_HALFLAMBERT)
 shader:SetFlags2(MATERIAL_VAR2_SUPPORTS_HW_SKINNING+MATERIAL_VAR2_LIGHTING_VERTEX_LIT)
