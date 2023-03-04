@@ -1,4 +1,4 @@
-Current shader model is 3 (DirectX 9)
+Current shader model is 3.0 (DirectX 9)
 
 https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/dx-graphics-hlsl
 
