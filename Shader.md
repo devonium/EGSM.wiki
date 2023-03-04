@@ -1,4 +1,3 @@
-# Shader
 
 ### ParamIndex
 `An integer representing a vmt parameter, there are also standard parameters:`
