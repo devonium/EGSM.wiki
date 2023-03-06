@@ -241,7 +241,7 @@ Binds a texture from the vmt parameter in the sampler
 ```
 
 ```lua
-shader:BindTexture(0, BASETEXTURE)
+shader:BindTexture(0, PARAM_BASETEXTURE)
 ```
 ```H
 sampler BaseTexture : register(s0);
