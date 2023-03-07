@@ -1,3 +1,8 @@
+- [Sobel operator(PP)](#sobel-operator-postprocess)
+- [Sobel operator(PE)](#sobel-operator-per-object)
+- [Basic lightning + lack of vertex position precision (PE)](#basic-lightning--lack-of-vertex-position-precision-per-object)
+- [Shader override](#shader-override)
+
 Sobel operator (PostProcess)
 ---
 ![](https://i.imgur.com/T5dU9xx.jpeg)
@@ -404,6 +409,96 @@ shader:SetPixelShaderStandardConstant(PSREG_AMBIENT_CUBE, STDCONST_AMBIENT_CUBE)
 shader:SetPixelShaderStandardConstant(PSREG_SHADER_CONTROLS, STDCONST_SHADER_CONTROLS)
 
 shader:SetFlags(MATERIAL_VAR_HALFLAMBERT)
+shader:SetFlags2(MATERIAL_VAR2_SUPPORTS_HW_SKINNING+MATERIAL_VAR2_LIGHTING_VERTEX_LIT)
+
+hook.Add("RecompileShaders", shader:GetName(), CompileShaders)
+```
+
+# Shader override
+
+![](https://i.imgur.com/na5fyJO.jpeg)
+
+```lua
+if !EGSM or !(EGSM.Version > 1) then return end -- DON'T FORGET TO CHECK
+local function  CompileShaders()
+shaderlib.CompileVertexShader("VertexLitGeneric_VertexShader", 0, [==[
+```
+```H
+#include "common_vs_fxc.h"
+float curtime : register(c48);
+
+struct VS_INPUT
+{
+	float4 vPos					: POSITION;		// Position
+	float4 vNormal				: NORMAL;		// Normal
+	float4 vBoneWeights			: BLENDWEIGHT;	// Skin weights
+	float4 vBoneIndices			: BLENDINDICES;	// Skin indices
+	float2 vTexCoord0	: TEXCOORD0;
+};
+
+struct VS_OUTPUT
+{
+	float4 projPosSetup	: POSITION;
+	float2 vTexCoord0	: TEXCOORD0;
+};
+
+VS_OUTPUT main( const VS_INPUT v )
+{
+	VS_OUTPUT o = (VS_OUTPUT)0;
+
+	float3 vNormal;
+	DecompressVertex_Normal( v.vNormal, vNormal );
+
+	float3 worldNormal, worldPos;
+	SkinPositionAndNormal( SKINNING, v.vPos, vNormal, v.vBoneWeights, v.vBoneIndices, worldPos, worldNormal );
+
+	float4 vProjPos = mul( float4( worldPos, 1 ), cViewProj );
+	vProjPos.z = dot( float4( worldPos, 1  ), cViewProjZ );
+  	o.projPosSetup = vProjPos;
+	o.vTexCoord0 = v.vTexCoord0;
+	return o;
+}
+```
+```lua
+]==])
+
+shaderlib.CompilePixelShader("VertexLitGeneric_PixelShader", 0, [==[
+```
+```H
+sampler FrameBuffer : register(s0);
+float vel : register(c0);
+
+struct PS_IN
+{
+	float2 vTexCoord 			: TEXCOORD0;
+	float2 pPos					: VPOS;
+};
+
+float4 main(PS_IN i ) : COLOR
+{
+	float4 c = tex2D(FrameBuffer, i.vTexCoord);
+	c.rgb = (vel/500+0.1)-c.rgb;
+	return c;
+};
+```
+```lua
+]==])
+end
+CompileShaders()
+
+local shader = shaderlib.NewShader("VertexLitGeneric")
+
+shader:SetPixelShader("VertexLitGeneric_PixelShader")
+shader:SetVertexShader("VertexLitGeneric_VertexShader")
+
+shader:BindTexture(0, PARAM_BASETEXTURE)
+shader:EnableFlashlightSupport(true)
+
+hook.Add("Think", "", function()
+	shader:SetPixelShaderConstant(0, LocalPlayer():GetVelocity():Length())
+end)
+
+shader:SetFlags(0)
 shader:SetFlags2(MATERIAL_VAR2_SUPPORTS_HW_SKINNING+MATERIAL_VAR2_LIGHTING_VERTEX_LIT)
 
 hook.Add("RecompileShaders", shader:GetName(), CompileShaders)

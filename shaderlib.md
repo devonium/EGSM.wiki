@@ -23,3 +23,22 @@
 ### shaderlib.CompilePixelShader(string pixelShaderName, [D3DXFlags](#d3dxflags) flags, string shaderSource, bool bMakeErrorLinesRelationalToLuaCode = true)
 ### shaderlib.CompileVertexShader(string vertexShaderName, [D3DXFlags](#d3dxflags) flags, string shaderSource, bool bMakeErrorLinesRelationalToLuaCode = true)
 ### [Shader](Shader) shaderlib.NewShader(string shaderName)
+### shaderlib.SpewShaders()
+```
+Spews all shaders and their params
+```
+Also some of them you can find here https://developer.valvesoftware.com/wiki/Category:Shaders
+
+### shaderlib.SpewShader(string shaderName)
+```lua
+shaderlib.SpewShader("g_refract")
+--[[
+---g_refract---
+
+$FBTEXTURE      SHADER_PARAM_TYPE_TEXTURE
+$REFRACTAMOUNT  SHADER_PARAM_TYPE_FLOAT
+$NORMALMAP      SHADER_PARAM_TYPE_TEXTURE
+
+--------
+]]--
+```
