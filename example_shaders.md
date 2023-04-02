@@ -611,3 +611,119 @@ end )
 hook.Add("RecompileShaders", shader:GetName(), CompileShaders)
 hook.Add("NeedsDepthPass", shader:GetName(), function() DOFModeHack(true) return true end)
 ```
+
+Normal from WDBuffer
+---
+
+![](https://i.imgur.com/gmEwYlw.png)
+
+```vmt
+WDDemo
+{
+}
+```
+
+```lua
+if !EGSM or !(EGSM.Version >= 5) then return end -- DON'T FORGET TO CHECK
+local function  CompileShaders()
+shaderlib.CompileVertexShader("WDDemoVSH", 0, [==[
+```
+```h
+#include "common_vs_fxc.h"
+struct VS_INPUT
+{
+	float4 vPos					: POSITION;		// Position
+	float4 vTexCoord				: TEXCOORD0;
+};
+
+struct VS_OUTPUT
+{
+	float4 projPosSetup	: POSITION;
+	float4 vTexCoord				: TEXCOORD0;
+};
+
+VS_OUTPUT main( const VS_INPUT v )
+{
+	VS_OUTPUT o = (VS_OUTPUT)0;
+	float4 vProjPos = mul( v.vPos, cViewProj );
+	vProjPos.z = dot(  v.vPos, cViewProjZ );
+  	o.projPosSetup = vProjPos;
+	o.vTexCoord = v.vTexCoord;
+	return o;
+}
+```
+```lua
+]==])
+
+shaderlib.CompilePixelShader("WDDemoPSH", 0, [==[
+```
+```h
+sampler WDBuffer : register(s0);
+
+float4 eyepos_curtime : register(c0);
+
+struct PS_IN
+{
+	float2 vTexCoord				: TEXCOORD0;
+};
+
+float3 normalFromWD(sampler WDBuffer, float2 vTexCoord)
+{
+	float4 wd = tex2D(WDBuffer,vTexCoord);
+
+    float l2 = tex2D(WDBuffer, vTexCoord - float2(2,0) / SCR_S).w;
+    float l1 = tex2D(WDBuffer, vTexCoord - float2(1,0) / SCR_S).w;
+    float r1 = tex2D(WDBuffer, vTexCoord + float2(1,0) / SCR_S).w;
+    float r2 = tex2D(WDBuffer, vTexCoord + float2(2,0) / SCR_S).w;
+    float b2 = tex2D(WDBuffer, vTexCoord - float2(0,2) / SCR_S).w;
+    float b1 = tex2D(WDBuffer, vTexCoord - float2(0,1) / SCR_S).w;
+    float t1 = tex2D(WDBuffer, vTexCoord + float2(0,1) / SCR_S).w;
+    float t2 = tex2D(WDBuffer, vTexCoord + float2(0,2) / SCR_S).w;
+    
+	float c0 = wd.w;
+    float dl = abs(l1 * l2 / (2 * l2 - l1) - c0);
+    float dr = abs(r1 * r2 / (2 * r2 - r1) - c0);
+    float db = abs(b1 * b2 / (2 * b2 - b1) - c0);
+    float dt = abs(t1 * t2 / (2 * t2 - t1) - c0);
+    
+    float3 ce = 1/wd.xyz;
+					
+    float3 dpdx = (db<dt) ?  ce - 1 / tex2D(WDBuffer, vTexCoord-float2(0,1) / SCR_S).xyz: 
+							-ce + 1 / tex2D(WDBuffer, vTexCoord+float2(0,1) / SCR_S).xyz;
+	
+    float3 dpdy = (dl<dr) ?  ce - 1 / tex2D(WDBuffer, vTexCoord-float2(1,0) / SCR_S).xyz: 
+							-ce + 1 / tex2D(WDBuffer, vTexCoord+float2(1,0) / SCR_S).xyz;
+	
+	return normalize(cross(dpdx,dpdy));
+}
+
+float4 main(PS_IN i ) : COLOR
+{
+	float3 normal = normalFromWD(WDBuffer, i.vTexCoord);
+	return float4(normal, 1);
+};
+```
+```lua
+]==])
+end
+CompileShaders()
+
+local shader = shaderlib.NewShader("WDDemo")
+ 
+shader:SetPixelShader("WDDemoPSH")
+shader:SetVertexShader("WDDemoVSH")
+
+shader:SetParamDefValue(PARAM_BASETEXTURE, "_rt_ResolvedFullFrameDepth")
+shader:BindTexture(0, PARAM_BASETEXTURE)
+
+local mat = Material( "testmat" )
+
+hook.Add("RenderScreenspaceEffects", shader:GetName(), function()
+	shader:SetPixelShaderConstant(0,CurTime(), EyePos():Unpack())
+	render.SetMaterial(mat)
+	render.DrawScreenQuad(0,0,ScrW()/2,ScrH())
+end )
+
+hook.Add("RecompileShaders", shader:GetName(), CompileShaders)
+hook.Add("NeedsDepthPass", shader:GetName(), function() DOFModeHack(true) return true end)
+```
