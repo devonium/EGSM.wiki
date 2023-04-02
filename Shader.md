@@ -107,11 +107,21 @@ Sets the pixel shader
 
 ---
 
-### [ParamIndex](#paramindex) Shader:AddParam(string paramName, [ParamType](#paramtype) paramType)
+### [ParamIndex](#paramindex) Shader:AddParam(string paramName, [ParamType](#paramtype) paramType, string defValue)
 
 ---
 ```
 Creates a vmt param
+The defValue argument is optional and will only work with SHADER_PARAM_TYPE_TEXTURE
+```
+
+---
+
+###  Shader:SetParamDefValue([ParamIndex](#paramindex), string defValue)
+
+---
+```lua
+shader:SetParamDefValue(PARAM_BASETEXTURE, "_rt_ResolvedFullFrameDepth")
 ```
 
 ---
@@ -402,7 +412,7 @@ MATERIAL_VAR_ZNEARER
 MATERIAL_VAR_MODEL
 MATERIAL_VAR_FLAT
 MATERIAL_VAR_NOCULL
-MATERIAL_VAR_NOFOG)
+MATERIAL_VAR_NOFOG
 MATERIAL_VAR_IGNOREZ
 MATERIAL_VAR_DECAL
 MATERIAL_VAR_ENVMAPSPHERE

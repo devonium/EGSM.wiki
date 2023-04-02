@@ -1,7 +1,8 @@
 - [Sobel operator(PP)](#sobel-operator-postprocess)
 - [Sobel operator(PE)](#sobel-operator-per-object)
 - [Basic lightning + lack of vertex position precision (PE)](#basic-lightning--lack-of-vertex-position-precision-per-object)
-- [Shader override](#shader-override)
+- [Shader override (PE)](#shader-override)
+- [How to use WorldPosDepthBuffer (PP)](#how-to-use-worldposdepthbuffer-postprocess)
 
 Sobel operator (PostProcess)
 ---
@@ -502,4 +503,108 @@ shader:SetFlags(0)
 shader:SetFlags2(MATERIAL_VAR2_SUPPORTS_HW_SKINNING+MATERIAL_VAR2_LIGHTING_VERTEX_LIT)
 
 hook.Add("RecompileShaders", shader:GetName(), CompileShaders)
+```
+
+How to use WorldPosDepthBuffer (PostProcess)
+---
+![](https://i.imgur.com/JyQYyvS.png)
+
+vmt
+```
+WDDemo
+{
+}  
+```
+```lua
+if !EGSM or !(EGSM.Version >= 5) then return end -- DON'T FORGET TO CHECK
+local function  CompileShaders()
+shaderlib.CompileVertexShader("WDDemoVSH", 0, [==[
+```
+```H
+#include "common_vs_fxc.h"
+struct VS_INPUT
+{
+	float4 vPos					: POSITION;		// Position
+};
+
+struct VS_OUTPUT
+{
+	float4 projPosSetup	: POSITION;
+};
+
+VS_OUTPUT main( const VS_INPUT v )
+{
+	VS_OUTPUT o = (VS_OUTPUT)0;
+	float4 vProjPos = mul( v.vPos, cViewProj );
+	vProjPos.z = dot(  v.vPos, cViewProjZ );
+  	o.projPosSetup = vProjPos;
+	return o;
+}
+```
+```lua
+]==])
+
+shaderlib.CompilePixelShader("WDDemoPSH", 0, [==[
+```
+```h
+sampler WDBuffer : register(s0);
+
+float4 eyepos_curtime : register(c0);
+
+struct PS_IN
+{
+	float2 P 			: VPOS;
+};
+
+float4 main(PS_IN i ) : COLOR
+{
+	float4 wd = tex2D(WDBuffer, i.P / SCR_S);
+	float3 linear_wpos = 1/wd.xyz;
+    float  linear_depth = 1/wd.w;
+	
+	float dist = distance(linear_wpos.xy, eyepos_curtime.yzw);
+	
+	float far = 125+abs(cos(eyepos_curtime.x / 5))*1000;
+	float near = far-5;
+	
+	if(dist > near && dist < far)
+	{
+		float4 c = float4(1,0,0,1);
+		c *= (dist-(near-1))/8;
+		c.rgb += wd.w * (1-c.a);
+		c.a = 1;
+		return c;
+	}
+	
+	float4 c = 1;
+	c.rgb = wd.w * 55;
+	return c;
+};
+```
+```lua
+]==])
+end
+CompileShaders()
+
+local shader = shaderlib.NewShader("WDDemo")
+ 
+shader:SetPixelShader("WDDemoPSH")
+shader:SetVertexShader("WDDemoVSH")
+
+shader:SetParamDefValue(PARAM_BASETEXTURE, "_rt_ResolvedFullFrameDepth")
+shader:BindTexture(0, PARAM_BASETEXTURE)
+
+shader:SetFlags(MATERIAL_VAR_TRANSLUCENT)
+
+local mat = Material( "testmat" )
+
+hook.Add("RenderScreenspaceEffects", shader:GetName(), function()
+	render.SetMaterial(mat)
+	render.DrawScreenQuad()
+
+	shader:SetPixelShaderConstant(0,CurTime(), EyePos():Unpack())
+end )
+
+hook.Add("RecompileShaders", shader:GetName(), CompileShaders)
+hook.Add("NeedsDepthPass", shader:GetName(), function() DOFModeHack(true) return true end)
 ```
