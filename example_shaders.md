@@ -525,11 +525,13 @@ shaderlib.CompileVertexShader("WDDemoVSH", 0, [==[
 struct VS_INPUT
 {
 	float4 vPos					: POSITION;		// Position
+	float4 vTexCoord				: TEXCOORD0;
 };
 
 struct VS_OUTPUT
 {
 	float4 projPosSetup	: POSITION;
+	float4 vTexCoord				: TEXCOORD0;
 };
 
 VS_OUTPUT main( const VS_INPUT v )
@@ -538,6 +540,7 @@ VS_OUTPUT main( const VS_INPUT v )
 	float4 vProjPos = mul( v.vPos, cViewProj );
 	vProjPos.z = dot(  v.vPos, cViewProjZ );
   	o.projPosSetup = vProjPos;
+	o.vTexCoord = v.vTexCoord;
 	return o;
 }
 ```
@@ -553,12 +556,12 @@ float4 eyepos_curtime : register(c0);
 
 struct PS_IN
 {
-	float2 P 			: VPOS;
+	float2 vTexCoord				: TEXCOORD0;
 };
 
 float4 main(PS_IN i ) : COLOR
 {
-	float4 wd = tex2D(WDBuffer, i.P / SCR_S);
+	float4 wd = tex2D(WDBuffer, i.vTexCoord);
 	float3 linear_wpos = 1/wd.xyz;
     float  linear_depth = 1/wd.w;
 	
