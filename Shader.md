@@ -112,7 +112,6 @@ Sets the pixel shader
 ---
 ```
 Creates a vmt param
-The defValue argument is optional and will only work with SHADER_PARAM_TYPE_TEXTURE
 ```
 
 ---

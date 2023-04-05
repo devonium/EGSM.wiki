@@ -364,16 +364,17 @@ float4 main( PS_INPUT i ) : COLOR
 	float4 baseColor = tex2D( BaseTexture, i.baseTexCoord);
 	float3 diffuseLighting = float3(0,0,0);
 
-#if FLASHLIGHT
-	float4 flashlightSpacePosition = mul( float4( i.worldPos, 1.0f ), g_FlashlightWorldToTexture );
 
+#if FLASHLIGHT || X64
 	diffuseLighting = DoFlashlight( g_FlashlightPos, i.worldPos, flashlightSpacePosition, i.worldNormal,
 	g_FlashlightAttenuationFactors.xyz,
 		g_FlashlightAttenuationFactors.w, FlashlightSampler, ShadowDepthSampler,
 		FlashlightSampler, 0, false, false, i.spos, false);
-#else
+#endif
+
+#if !FLASHLIGHT || X64
 	// Summation of diffuse illumination from all local lights
-	diffuseLighting = PixelShaderDoLighting( i.worldPos, i.worldNormal,
+	diffuseLighting += PixelShaderDoLighting( i.worldPos, i.worldNormal,
 		float3( 0.0f, 0.0f, 0.0f ), false, true, i.lightAtten,
 		cAmbientCube, NormalizeRandRotSampler, NUM_LIGHTS, cLightInfo, true,
 
