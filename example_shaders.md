@@ -367,6 +367,7 @@ float4 main( PS_INPUT i ) : COLOR
 
 
 #if FLASHLIGHT || X64
+        float4 flashlightSpacePosition = mul( float4( i.worldPos, 1.0f ), g_FlashlightWorldToTexture );
 	diffuseLighting = DoFlashlight( g_FlashlightPos, i.worldPos, flashlightSpacePosition, i.worldNormal,
 	g_FlashlightAttenuationFactors.xyz,
 		g_FlashlightAttenuationFactors.w, FlashlightSampler, ShadowDepthSampler,
