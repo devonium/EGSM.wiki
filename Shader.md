@@ -116,6 +116,15 @@ Creates a vmt param
 
 ---
 
+### [ParamIndex](#paramindex) Shader:SetRenderTarget(int index, string paramName)
+
+---
+```
+
+```
+
+---
+
 ###  Shader:SetParamDefValue([ParamIndex](#paramindex), string defValue)
 
 ---

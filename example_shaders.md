@@ -2,7 +2,8 @@
 - [Sobel operator(PE)](#sobel-operator-per-object)
 - [Basic lightning + lack of vertex position precision (PE)](#basic-lightning--lack-of-vertex-position-precision-per-object)
 - [Shader override (PE)](#shader-override)
-- [How to use WorldPosDepthBuffer (PP)](#how-to-use-worldposdepthbuffer-postprocess)
+- [How to use WorldPosDepthBuffer and _rt_Normals(PP)](#how-to-use-worldposdepthbuffer-and-_rt_normalspostprocess)
+- [How to use RT(PE)](#how-to-use-rt)
 
 Sobel operator (PostProcess)
 ---
@@ -506,9 +507,9 @@ shader:SetFlags2(MATERIAL_VAR2_SUPPORTS_HW_SKINNING+MATERIAL_VAR2_LIGHTING_VERTE
 hook.Add("RecompileShaders", shader:GetName(), CompileShaders)
 ```
 
-How to use WorldPosDepthBuffer (PostProcess)
+How to use WorldPosDepthBuffer and _rt_Normals(PostProcess)
 ---
-![](https://i.imgur.com/JyQYyvS.png)
+![](https://i.imgur.com/pQAy27s.jpeg)
 
 vmt
 ```
@@ -517,11 +518,11 @@ WDDemo
 }  
 ```
 ```lua
-if !EGSM or !(EGSM.Version >= 5) then return end -- DON'T FORGET TO CHECK
+if !EGSM or !(EGSM.Version >= 8) then return end -- DON'T FORGET TO CHECK
 local function  CompileShaders()
 shaderlib.CompileVertexShader("WDDemoVSH", 0, [==[
 ```
-```H
+```h
 #include "common_vs_fxc.h"
 struct VS_INPUT
 {
@@ -544,14 +545,15 @@ VS_OUTPUT main( const VS_INPUT v )
 	o.vTexCoord = v.vTexCoord;
 	return o;
 }
-```
+ ```
 ```lua
-]==])
+]==]) 
 
 shaderlib.CompilePixelShader("WDDemoPSH", 0, [==[
 ```
 ```h
 sampler WDBuffer : register(s0);
+sampler WDBufferN : register(s1);
 
 float4 eyepos_curtime : register(c0);
 
@@ -562,28 +564,28 @@ struct PS_IN
 
 float4 main(PS_IN i ) : COLOR
 {
-	float4 wd = tex2D(WDBuffer, i.vTexCoord);
+	float2 uv = i.vTexCoord;
+	float4 wd = tex2D(WDBuffer, uv);
+	float3 normal = tex2D(WDBufferN, uv);
+	
 	float3 linear_wpos = 1/wd.xyz;
     float  linear_depth = 1/wd.w;
 	
-	float dist = distance(linear_wpos.xy, eyepos_curtime.yzw);
+	float dist = distance(linear_wpos.xy, eyepos_curtime.yzw) ;
 	
-	float far = 125+abs(cos(eyepos_curtime.x / 5))*1000;
-	float near = far-5;
+	float far = 1000;
 	
-	if(dist > near && dist < far)
+	if(dist > far)
 	{
-		float4 c = float4(1,0,0,1);
-		c *= (dist-(near-1))/8;
-		c.rgb += wd.w * (1-c.a);
-		c.a = 1;
-		return c;
+		wd.rgb = 1/distance(1/wd.xyz,float3(0,0,0))*4000;
+		wd.rgb *= dot(normal, float3(0.5,0.1,0.2));
+		wd.a = 1;
+		return wd; 
 	}
-	
-	float4 c = 1;
-	c.rgb = wd.w * 55;
-	return c;
-};
+
+	wd = 0;
+	return wd;
+};  
 ```
 ```lua
 ]==])
@@ -595,113 +597,112 @@ local shader = shaderlib.NewShader("WDDemo")
 shader:SetPixelShader("WDDemoPSH")
 shader:SetVertexShader("WDDemoVSH")
 
-shader:SetParamDefValue(PARAM_BASETEXTURE, "_rt_ResolvedFullFrameDepth")
+shader:SetParamDefValue(PARAM_BASETEXTURE, "_rt_resolvedfullframedepth")
 shader:BindTexture(0, PARAM_BASETEXTURE)
+
+local SBColor = shader:AddParam("$rtnormal", SHADER_PARAM_TYPE_TEXTURE, "_rt_Normals")
+shader:BindTexture(1, SBColor)
 
 shader:SetFlags(MATERIAL_VAR_TRANSLUCENT)
 
 local mat = Material( "testmat" )
-
-hook.Add("RenderScreenspaceEffects", shader:GetName(), function()
+hook.Add( "RenderScreenspaceEffects", "", function() 
 	render.SetMaterial(mat)
-	render.DrawScreenQuad()
-
-	shader:SetPixelShaderConstant(0,CurTime(), EyePos():Unpack())
-end )
+	render.DrawScreenQuadEx(0,0,ScrW(),ScrH())
+end)
 
 hook.Add("RecompileShaders", shader:GetName(), CompileShaders)
-hook.Add("NeedsDepthPass", shader:GetName(), function() DOFModeHack(true) return true end)
 ```
 
-Normal from WDBuffer
+How to use RT
 ---
+![](https://i.imgur.com/up6KSw5.png)
 
-![](https://i.imgur.com/gmEwYlw.png)
-
-```vmt
-WDDemo
-{
-}
-```
 
 ```lua
-if !EGSM or !(EGSM.Version >= 5) then return end -- DON'T FORGET TO CHECK
+if !EGSM or !(EGSM.Version >= 8) then return end -- DON'T FORGET TO CHECK
 local function  CompileShaders()
-shaderlib.CompileVertexShader("WDDemoVSH", 0, [==[
+shaderlib.CompileVertexShader("VertexLitGeneric_VertexShader", 0, [==[
 ```
 ```h
 #include "common_vs_fxc.h"
+float curtime : register(c48);
+
 struct VS_INPUT
 {
 	float4 vPos					: POSITION;		// Position
-	float4 vTexCoord				: TEXCOORD0;
+	float4 vNormal				: NORMAL;		// Normal
+	float4 vBoneWeights			: BLENDWEIGHT;	// Skin weights
+	float4 vBoneIndices			: BLENDINDICES;	// Skin indices
+	float2 vTexCoord0	: TEXCOORD0;
+
+	float3 vTangentS					: TANGENT;
+	float3 vTangentT					: BINORMAL;
+	float4 vColor						: COLOR0;
 };
 
 struct VS_OUTPUT
 {
 	float4 projPosSetup	: POSITION;
-	float4 vTexCoord				: TEXCOORD0;
+	float2 vTexCoord0	: TEXCOORD0;
+	float4 color 		: COLOR0;
+	float3 wPos 		: COLOR1;
 };
 
 VS_OUTPUT main( const VS_INPUT v )
 {
 	VS_OUTPUT o = (VS_OUTPUT)0;
-	float4 vProjPos = mul( v.vPos, cViewProj );
-	vProjPos.z = dot(  v.vPos, cViewProjZ );
+
+	float3 vNormal;
+	DecompressVertex_Normal( v.vNormal, vNormal );
+
+	float3 worldNormal, worldPos;
+	SkinPositionAndNormal( SKINNING, v.vPos, vNormal, v.vBoneWeights, v.vBoneIndices, worldPos, worldNormal );
+
+	float4 vProjPos = mul( float4( worldPos, 1 ), cViewProj );
+	vProjPos.z = dot( float4( worldPos, 1  ), cViewProjZ );
   	o.projPosSetup = vProjPos;
-	o.vTexCoord = v.vTexCoord;
+	o.vTexCoord0 = v.vTexCoord0;
+	o.color = float4(worldNormal,1);
+	o.wPos = worldPos;
 	return o;
 }
 ```
 ```lua
 ]==])
 
-shaderlib.CompilePixelShader("WDDemoPSH", 0, [==[
+shaderlib.CompilePixelShader("VertexLitGeneric_PixelShader", 0, [==[
 ```
 ```h
-sampler WDBuffer : register(s0);
-
-float4 eyepos_curtime : register(c0);
+sampler FrameBuffer : register(s0);
+float vel : register(c0);
 
 struct PS_IN
 {
-	float2 vTexCoord				: TEXCOORD0;
+	float2 vTexCoord 			: TEXCOORD0;
+	float2 pPos					: VPOS;
+	float4 color 		: COLOR0;
+	float3 wPos 		: COLOR1;
 };
 
-float3 normalFromWD(sampler WDBuffer, float2 vTexCoord)
+struct PS_OUT
 {
-	float4 wd = tex2D(WDBuffer,vTexCoord);
+	float4 c0 			: COLOR0;
+	float4 c1			: COLOR1;
+	float4 c2			: COLOR2;
+	float4 c3			: COLOR3;
+};
 
-    float l2 = tex2D(WDBuffer, vTexCoord - float2(2,0) / SCR_S).w;
-    float l1 = tex2D(WDBuffer, vTexCoord - float2(1,0) / SCR_S).w;
-    float r1 = tex2D(WDBuffer, vTexCoord + float2(1,0) / SCR_S).w;
-    float r2 = tex2D(WDBuffer, vTexCoord + float2(2,0) / SCR_S).w;
-    float b2 = tex2D(WDBuffer, vTexCoord - float2(0,2) / SCR_S).w;
-    float b1 = tex2D(WDBuffer, vTexCoord - float2(0,1) / SCR_S).w;
-    float t1 = tex2D(WDBuffer, vTexCoord + float2(0,1) / SCR_S).w;
-    float t2 = tex2D(WDBuffer, vTexCoord + float2(0,2) / SCR_S).w;
-    
-	float c0 = wd.w;
-    float dl = abs(l1 * l2 / (2 * l2 - l1) - c0);
-    float dr = abs(r1 * r2 / (2 * r2 - r1) - c0);
-    float db = abs(b1 * b2 / (2 * b2 - b1) - c0);
-    float dt = abs(t1 * t2 / (2 * t2 - t1) - c0);
-    
-    float3 ce = 1/wd.xyz;
-					
-    float3 dpdx = (db<dt) ?  ce - 1 / tex2D(WDBuffer, vTexCoord-float2(0,1) / SCR_S).xyz: 
-							-ce + 1 / tex2D(WDBuffer, vTexCoord+float2(0,1) / SCR_S).xyz;
-	
-    float3 dpdy = (dl<dr) ?  ce - 1 / tex2D(WDBuffer, vTexCoord-float2(1,0) / SCR_S).xyz: 
-							-ce + 1 / tex2D(WDBuffer, vTexCoord+float2(1,0) / SCR_S).xyz;
-	
-	return normalize(cross(dpdx,dpdy));
-}
-
-float4 main(PS_IN i ) : COLOR
+PS_OUT main(PS_IN i )
 {
-	float3 normal = normalFromWD(WDBuffer, i.vTexCoord);
-	return float4(normal, 1);
+	float4 c = tex2D(FrameBuffer, i.vTexCoord);
+	PS_OUT l = (PS_OUT)0;
+	//c.rgb = (vel/500+0.1)-c.rgb;
+	l.c0 = c;
+	l.c1 = i.color;
+	l.c2 = float4(i.vTexCoord,0,1);
+	l.c3 = float4(1/i.wPos,1);
+	return l;
 };
 ```
 ```lua
@@ -709,22 +710,43 @@ float4 main(PS_IN i ) : COLOR
 end
 CompileShaders()
 
-local shader = shaderlib.NewShader("WDDemo")
- 
-shader:SetPixelShader("WDDemoPSH")
-shader:SetVertexShader("WDDemoVSH")
+local shader = shaderlib.NewShader("VertexLitGeneric")
 
-shader:SetParamDefValue(PARAM_BASETEXTURE, "_rt_ResolvedFullFrameDepth")
+shader:SetPixelShader("VertexLitGeneric_PixelShader")
+shader:SetVertexShader("VertexLitGeneric_VertexShader")
+
 shader:BindTexture(0, PARAM_BASETEXTURE)
+shader:EnableFlashlightSupport(false)
 
-local mat = Material( "testmat" )
+local tex = GetRenderTarget( "ExampleRT", ScrW(), ScrH() )
+local tex2 = GetRenderTarget( "ExampleRT2", ScrW(), ScrH() )
+local tex3 = GetRenderTarget( "ExampleRT3", ScrW(), ScrH() )
+shader:SetRenderTarget(1, "ExampleRT")
+shader:SetRenderTarget(2, "ExampleRT2")
+shader:SetRenderTarget(3, "ExampleRT3")
 
-hook.Add("RenderScreenspaceEffects", shader:GetName(), function()
-	shader:SetPixelShaderConstant(0,CurTime(), EyePos():Unpack())
-	render.SetMaterial(mat)
-	render.DrawScreenQuad(0,0,ScrW()/2,ScrH())
-end )
+shader:SetFlags(0)
+shader:SetFlags2(MATERIAL_VAR2_SUPPORTS_HW_SKINNING+MATERIAL_VAR2_LIGHTING_VERTEX_LIT)
 
 hook.Add("RecompileShaders", shader:GetName(), CompileShaders)
-hook.Add("NeedsDepthPass", shader:GetName(), function() DOFModeHack(true) return true end)
+
+hook.Add("RenderScreenspaceEffects", shader:GetName(), function()
+	render.DrawTextureToScreenRect( tex , 0, 0, ScrW()/4, ScrH())
+	render.DrawTextureToScreenRect( tex2 , ScrW()/4, 0, ScrW()/4, ScrH())
+	render.DrawTextureToScreenRect( tex3 , ScrW()/4*2, 0, ScrW()/4, ScrH())
+	render.DrawTextureToScreenRect( render.GetScreenEffectTexture() , ScrW()/4 * 3, 0, ScrW()/4, ScrH())
+	render.PushRenderTarget(tex)
+	render.Clear(0,0,0,0)
+	render.PopRenderTarget()	
+	
+	render.PushRenderTarget(tex2)
+	render.Clear(0,0,0,0)
+	render.PopRenderTarget()	
+	
+	render.PushRenderTarget(tex3)
+	render.Clear(0,0,0,0)
+	render.PopRenderTarget()
+	
+end )
+
 ```
