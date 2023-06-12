@@ -116,7 +116,26 @@ Creates a vmt param
 
 ---
 
-### [ParamIndex](#paramindex) Shader:SetRenderTarget(int index, string paramName)
+### void Shader:SetRenderTarget(int index, string paramName = nil)
+
+---
+https://learn.microsoft.com/en-us/windows/win32/direct3d9/multiple-render-targets
+```
+
+```
+
+---
+
+### void Shader:SetTexCoordCount(int n)
+
+---
+```
+Sets the count of vertex texcoords
+```
+
+---
+
+### void Shader:EnableColorWrites(bool b)
 
 ---
 ```
@@ -206,7 +225,7 @@ float4x4 m : register(c0);
 
 ---
 ```
-Puts a value from the vmt parameter to the specified register
+Puts the value from the vmt parameter to the specified register
 ```
 ```lua
 local Color = shader:AddParam("$CColor", SHADER_PARAM_TYPE_COLOR)
@@ -221,7 +240,7 @@ float4 color : register(c0);
 
 ---
 ```
-Puts a value from the vmt parameter to the specified register
+Puts the value from the vmt parameter to the specified register
 ```
 ```lua
 local Color = shader:AddParam("$CColor", SHADER_PARAM_TYPE_COLOR)
@@ -255,7 +274,7 @@ float4 color : register(c0);
 
 ---
 ```
-Binds a texture from the vmt parameter in the sampler
+Binds the texture from the vmt parameter in the sampler
 ```
 
 ```lua
@@ -271,7 +290,7 @@ sampler BaseTexture : register(s0);
 
 ---
 ```
-Binds a texture from the vmt parameter in the sampler
+Binds the texture from the vmt parameter in the sampler
 ```
 
 ```lua
@@ -287,7 +306,7 @@ sampler BaseTexture : register(s0);
 
 ---
 ```
-Binds a texture from the vmt parameter in the sampler
+Binds the texture from the vmt parameter in the sampler
 ```
 
 ```lua

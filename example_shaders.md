@@ -4,6 +4,7 @@
 - [Shader override (PE)](#shader-override)
 - [How to use WorldPosDepthBuffer and _rt_Normals(PP)](#how-to-use-worldposdepthbuffer-and-_rt_normalspostprocess)
 - [How to use RT(PE)](#how-to-use-rt)
+- [Lightmap RT(PE)](#lightmap)
 
 Sobel operator (PostProcess)
 ---
@@ -19,7 +20,7 @@ SobelOperator
 lua
 ```lua
 if !EGSM or !(EGSM.Version > 0) then return end -- DON'T FORGET TO CHECK
-local function CompileShaders()
+
 shaderlib.CompileVertexShader("SobelOperatorVertexShader", 0, [==[
 ```
 ```H
@@ -95,8 +96,7 @@ float4 main(PS_IN i ) : COLOR
 ```lua
 ]==])
 
-end
-CompileShaders()
+
 
 local shader = shaderlib.NewShader("SobelOperator")
 
@@ -118,7 +118,7 @@ hook.Add("RenderScreenspaceEffects", "SobelOperator", function()
 	render.DrawScreenQuad()
 end )
 
-hook.Add("RecompileShaders", shader:GetName(), CompileShaders)
+
 ```
 
 Sobel operator (Per-object)
@@ -135,7 +135,7 @@ SobelOperator
 lua
 ```lua
 if !EGSM or !(EGSM.Version > 0) then return end -- DON'T FORGET TO CHECK
-local function  CompileShaders()
+
 shaderlib.CompileVertexShader("SobelOperatorVertexShader", 0, [==[
 ```
 ```H
@@ -221,8 +221,7 @@ float4 main(PS_IN i ) : COLOR
 ```
 ```lua
 ]==])
-end
-CompileShaders()
+
 
 local shader = shaderlib.NewShader("SobelOperator")
 
@@ -237,7 +236,7 @@ shader:SetPixelShaderConstantFP(0, SBColor)
 shader:SetFlags(MATERIAL_VAR_TRANSLUCENT)
 shader:SetFlags2(MATERIAL_VAR2_SUPPORTS_HW_SKINNING)
 
-hook.Add("RecompileShaders", shader:GetName(), CompileShaders)
+
 ```
 
 Basic lightning + lack of vertex position precision (Per-object)
@@ -254,7 +253,7 @@ BasicLightning
 lua
 ```lua
 if !EGSM or !(EGSM.Version > 0) then return end -- DON'T FORGET TO CHECK
-local function CompileShaders()
+
 shaderlib.CompileVertexShader("VShading1", 0, [==[
 ```
 ```H
@@ -395,8 +394,7 @@ float4 main( PS_INPUT i ) : COLOR
 ```
 ```lua
 ]==])
-end
-CompileShaders()
+
 
 local shader = shaderlib.NewShader("BasicLightning")
 
@@ -415,7 +413,7 @@ shader:SetPixelShaderStandardConstant(PSREG_SHADER_CONTROLS, STDCONST_SHADER_CON
 shader:SetFlags(MATERIAL_VAR_HALFLAMBERT)
 shader:SetFlags2(MATERIAL_VAR2_SUPPORTS_HW_SKINNING+MATERIAL_VAR2_LIGHTING_VERTEX_LIT)
 
-hook.Add("RecompileShaders", shader:GetName(), CompileShaders)
+
 ```
 
 # Shader override
@@ -424,7 +422,7 @@ hook.Add("RecompileShaders", shader:GetName(), CompileShaders)
 
 ```lua
 if !EGSM or !(EGSM.Version > 1) then return end -- DON'T FORGET TO CHECK
-local function  CompileShaders()
+
 shaderlib.CompileVertexShader("VertexLitGeneric_VertexShader", 0, [==[
 ```
 ```H
@@ -487,8 +485,7 @@ float4 main(PS_IN i ) : COLOR
 ```
 ```lua
 ]==])
-end
-CompileShaders()
+
 
 local shader = shaderlib.NewShader("VertexLitGeneric")
 
@@ -505,7 +502,7 @@ end)
 shader:SetFlags(0)
 shader:SetFlags2(MATERIAL_VAR2_SUPPORTS_HW_SKINNING+MATERIAL_VAR2_LIGHTING_VERTEX_LIT)
 
-hook.Add("RecompileShaders", shader:GetName(), CompileShaders)
+
 ```
 
 How to use WorldPosDepthBuffer and _rt_Normals(PostProcess)
@@ -520,7 +517,7 @@ WDDemo
 ```
 ```lua
 if !EGSM or !(EGSM.Version >= 8) then return end -- DON'T FORGET TO CHECK
-local function  CompileShaders()
+
 shaderlib.CompileVertexShader("WDDemoVSH", 0, [==[
 ```
 ```h
@@ -590,8 +587,7 @@ float4 main(PS_IN i ) : COLOR
 ```
 ```lua
 ]==])
-end
-CompileShaders()
+
 
 local shader = shaderlib.NewShader("WDDemo")
  
@@ -612,7 +608,7 @@ hook.Add( "RenderScreenspaceEffects", "", function()
 	render.DrawScreenQuadEx(0,0,ScrW(),ScrH())
 end)
 
-hook.Add("RecompileShaders", shader:GetName(), CompileShaders)
+
 ```
 
 How to use RT
@@ -622,7 +618,7 @@ How to use RT
 
 ```lua
 if !EGSM or !(EGSM.Version >= 8) then return end -- DON'T FORGET TO CHECK
-local function  CompileShaders()
+
 shaderlib.CompileVertexShader("VertexLitGeneric_VertexShader", 0, [==[
 ```
 ```h
@@ -708,8 +704,7 @@ PS_OUT main(PS_IN i )
 ```
 ```lua
 ]==])
-end
-CompileShaders()
+
 
 local shader = shaderlib.NewShader("VertexLitGeneric")
 
@@ -728,8 +723,6 @@ shader:SetRenderTarget(3, "ExampleRT3")
 
 shader:SetFlags(0)
 shader:SetFlags2(MATERIAL_VAR2_SUPPORTS_HW_SKINNING+MATERIAL_VAR2_LIGHTING_VERTEX_LIT)
-
-hook.Add("RecompileShaders", shader:GetName(), CompileShaders)
 
 hook.Add("RenderScreenspaceEffects", shader:GetName(), function()
 	render.DrawTextureToScreenRect( tex , 0, 0, ScrW()/4, ScrH())
@@ -750,4 +743,89 @@ hook.Add("RenderScreenspaceEffects", shader:GetName(), function()
 	
 end )
 
+```
+
+Lightmap
+---
+![](https://i.imgur.com/HlJ5MEh.png)
+
+
+```lua
+if !EGSM or !(EGSM.Version > 1) then return end -- DON'T FORGET TO CHECK
+
+shaderlib.CompileVertexShader("LightmappedGeneric_VertexShader", 0, [==[
+#include "common_vs_fxc.h"
+
+struct VS_INPUT
+{
+    float3 vPos                    		: POSITION;        
+    float4 vNormal                		: NORMAL;        
+    float2 vBaseTexCoord                : TEXCOORD0;
+    float2 vLightmapTexCoord            : TEXCOORD1;
+};
+
+struct VS_OUTPUT
+{
+    float4 projPos                    : POSITION;    
+    
+    float2 baseTexCoord                : TEXCOORD0;
+    float2 lightmapTexCoord            : TEXCOORD1;
+
+};
+
+VS_OUTPUT main( const VS_INPUT v )
+{
+    VS_OUTPUT o = (VS_OUTPUT)0;
+
+    float3 worldPos = mul( float4( v.vPos, 1 ), cModel[0] );
+    float4 vProjPos = mul( float4( v.vPos, 1 ), cModelViewProj );
+    
+    o.projPos = vProjPos;
+    vProjPos.z = dot( float4( v.vPos, 1 ), cModelViewProjZ );
+    
+    float3 worldNormal = mul( v.vNormal, ( float3x3 )cModel[0] );
+    
+    o.baseTexCoord = v.vBaseTexCoord;
+    o.lightmapTexCoord.xy = v.vLightmapTexCoord;
+
+    return o;
+}
+]==])
+
+shaderlib.CompilePixelShader("LightmappedGeneric_PixelShader", 0, [==[
+sampler BaseTex : register(s0);
+sampler LightMap : register(s1);
+
+struct PS_INPUT
+{
+    float2 vTexCoord                 	: TEXCOORD0;
+    float2 lightmapTexCoord         	: TEXCOORD1;
+};
+
+float4 main(PS_INPUT i ) : COLOR
+{
+    float4 al = tex2D(BaseTex, i.vTexCoord);
+    float4 lm = tex2D(LightMap, i.lightmapTexCoord) * 4;
+#if 1
+	lm.rgb *= round(((lm.r+lm.g+lm.b)/3)*8) / 8;
+	al.rgb *=lm.rgb;
+    return al;
+#else
+	al.rgb *=lm.rgb;
+    return al;
+#endif
+
+};
+]==])
+
+local shader = shaderlib.NewShader("LightmappedGeneric")
+
+shader:SetPixelShader("LightmappedGeneric_PixelShader")
+shader:SetVertexShader("LightmappedGeneric_VertexShader")
+
+shader:BindTexture(0, PARAM_BASETEXTURE)
+shader:BindStandardTexture(1, STDTEXTURE_LIGHTMAP)
+
+shader:SetTexCoordCount(2)
+shader:SetFlags2(MATERIAL_VAR2_LIGHTING_LIGHTMAP)
 ```
