@@ -714,9 +714,30 @@ shader:SetVertexShader("VertexLitGeneric_VertexShader")
 shader:BindTexture(0, PARAM_BASETEXTURE)
 shader:EnableFlashlightSupport(false)
 
-local tex = GetRenderTarget( "ExampleRT", ScrW(), ScrH() )
-local tex2 = GetRenderTarget( "ExampleRT2", ScrW(), ScrH() )
-local tex3 = GetRenderTarget( "ExampleRT3", ScrW(), ScrH() )
+local tex = GetRenderTargetEx("ExampleRT",
+    ScrW(), ScrH(),
+    RT_SIZE_NO_CHANGE,
+    MATERIAL_RT_DEPTH_SHARED,
+    bit.bor(2, 256),
+    0,
+    IMAGE_FORMAT_BGRA8888
+)
+local tex2 = GetRenderTargetEx("ExampleRT2",
+    ScrW(), ScrH(),
+    RT_SIZE_NO_CHANGE,
+    MATERIAL_RT_DEPTH_SHARED,
+    bit.bor(2, 256),
+    0,
+    IMAGE_FORMAT_BGRA8888
+)
+local tex3 = GetRenderTargetEx("ExampleRT3",
+    ScrW(), ScrH(),
+    RT_SIZE_NO_CHANGE,
+    MATERIAL_RT_DEPTH_SHARED,
+    bit.bor(2, 256),
+    0,
+    IMAGE_FORMAT_BGRA8888
+)
 shader:SetRenderTarget(1, "ExampleRT")
 shader:SetRenderTarget(2, "ExampleRT2")
 shader:SetRenderTarget(3, "ExampleRT3")
