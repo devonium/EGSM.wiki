@@ -507,7 +507,7 @@ shader:SetFlags2(MATERIAL_VAR2_SUPPORTS_HW_SKINNING+MATERIAL_VAR2_LIGHTING_VERTE
 
 How to use WorldPosDepthBuffer and _rt_Normals(PostProcess)
 ---
-![](https://i.imgur.com/pQAy27s.jpeg)
+![](https://i.imgur.com/0KJfbwX.png)
 
 vmt
 ```
@@ -576,7 +576,7 @@ float4 main(PS_IN i ) : COLOR
 	if(dist > far)
 	{
 		wd.rgb = 1/distance(1/wd.xyz,float3(0,0,0))*4000;
-		wd.rgb *= dot(normal, float3(0.5,0.1,0.2));
+		wd.rgb = normal;
 		wd.a = 1;
 		return wd; 
 	}
@@ -594,7 +594,7 @@ local shader = shaderlib.NewShader("WDDemo")
 shader:SetPixelShader("WDDemoPSH")
 shader:SetVertexShader("WDDemoVSH")
 
-shader:SetParamDefValue(PARAM_BASETEXTURE, "_rt_resolvedfullframedepth")
+shader:SetParamDefValue(PARAM_BASETEXTURE, "_rt_WPNDepth")
 shader:BindTexture(0, PARAM_BASETEXTURE)
 
 local SBColor = shader:AddParam("$rtnormal", SHADER_PARAM_TYPE_TEXTURE, "_rt_Normals")
