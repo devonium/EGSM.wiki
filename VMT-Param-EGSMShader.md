@@ -18,3 +18,10 @@ UnlitGeneric
     }
 }   
 ```
+No EGSM
+---
+![](https://i.imgur.com/hRFLuGQ.png)  
+EGSM installed
+---
+![](https://i.imgur.com/BYhWke1.png)
+![](https://i.imgur.com/5LxtNzD.png)
