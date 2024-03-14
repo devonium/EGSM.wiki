@@ -13,4 +13,4 @@
 
 [Shader Examples](example_shaders)
 
-[VMT Param EGSMShader](egsmshader_vmt_param)
+[VMT Param EGSMShader](VMT-Param-EGSMShader)
